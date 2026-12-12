@@ -23,16 +23,6 @@ No output, você encontrará opções para abrir o app em
 
 O aplicativo está na pasta **src/app**, edite os arquivos para começar a desenvolver. Esse projeto usa o [file-based routing](https://docs.expo.dev/router/introduction), leia para entender antes de qualquer coisa.
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
 ### Other setup steps
 
 - To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
@@ -43,3 +33,34 @@ This command will move the starter code to the **example** directory and create 
 
 - [Expo documentation](https://docs.expo.dev/): Aprenda os fundamentos, ou vá para os tópicos avançados com o guia [guides](https://docs.expo.dev/guides).
 - [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Siga um tutorial passo a passo para desenvolver um app que roda no Android, iOS, e na web.
+
+## Padrão de Commits
+
+Este projeto segue a especificação [Conventional Commits](https://www.conventionalcommits.org/) para manter o histórico limpo e legível.
+
+### Estrutura
+
+```text
+<tipo>[escopo opcional]: <descrição curta>
+```
+
+| Tipo | Quando usar | Exemplo |
+| :--- | :--- | :--- |
+| `feat` | Nova funcionalidade para o usuário/produto | `feat(auth): adiciona login com biometria` |
+| `fix` | Correção de um bug | `fix(cart): corrige cálculo do frete` |
+| `chore` | Tarefas de manutenção, setup, dependências e configs | `chore: configura NativeWind CSS` |
+| `refactor` | Refatoração de código (sem criar feature nem corrigir bug) | `refactor(api): extrai validação de token` |
+| `style` | Formatação de código (espaços, indentação, lint) — não é CSS | `style: aplica regras do prettier` |
+| `docs` | Alterações apenas em documentação (README, comentários) | `docs: atualiza instruções de instalação` |
+| `test` | Adição ou ajuste de testes automatizados | `test(login): adiciona testes unitários` |
+| `perf` | Melhoria de performance | `perf(list): otimiza renderização de itens` |
+| `build` | Alterações no sistema de build ou dependências externas | `build: atualiza versão do Expo SDK` |
+| `ci` | Configurações de integração contínua (GitHub Actions, etc.) | `ci: adiciona workflow de testes no PR` |
+| `revert` | Reverte um commit anterior | `revert: desfaz feat(auth): adiciona login` |
+
+### Boas práticas
+ - Escreva a descrição no imperativo e em letras minúsculas (adiciona, corrige, remove).
+
+ - Não coloque ponto final na descrição.
+
+ - Mantenha cada commit focado em uma única alteração lógica.
