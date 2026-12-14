@@ -1,4 +1,4 @@
-import "../global.css";
+import "../global.css"
 
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -18,6 +18,8 @@ export default function RootLayout() {
     "Jakarta-SemiBold": require("../../assets/fonts/PlusJakartaSans-SemiBold.ttf"),
   });
 
+  SplashScreen.preventAutoHideAsync();
+
   useEffect(() => {
     if (loaded) {
       SplashScreen.hideAsync();
@@ -27,7 +29,12 @@ export default function RootLayout() {
   if (!loaded) {
     return null;
   }
-  return <Stack>
-    <Stack.Screen name="index" options={{ headerShown: false }} />
-  </Stack>;
+
+  return (
+    <Stack>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="(root)" options={{ headerShown: false }} />
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+    </Stack>
+  );
 }
