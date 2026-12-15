@@ -30,6 +30,12 @@
           "image": "./assets/images/splash.png",
           "resizeMode": "contain"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O AculáCar usa sua localização para mostrar você no mapa."
+        }
       ]
     ],
     "experiments": {
