@@ -17,10 +17,10 @@ export default function Welcome() {
       <View className="w-full flex justify-end items-end">
         <TouchableOpacity
           onPress={() => {
-            router.replace("/(auth)/logar");
+            router.replace("/(auth)/cadastrar");
           }}
 
-          className="rounded-full p-5 border"
+          className="rounded-full p-5 border mx-5"
         >
           <Text className="text-black text-md font-JakartaBold">Pular</Text>
         </TouchableOpacity>
