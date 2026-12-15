@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
-import MapView, { PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 
 import { mapStyle } from "@/components/mapStyle";
 import type { Coords } from "@/hooks/useCurrentLocation";
+import useRoutePath, { Route } from "@/hooks/useRoutePath";
 
 // Fortaleza: aparece enquanto a localização do usuário não chega
 const DEFAULT_REGION = {
@@ -15,18 +16,26 @@ const DEFAULT_REGION = {
 
 export type MapProps = {
   coords: Coords | null;
+  route?: Route;
 };
 
-export default function Map({ coords }: MapProps) {
+export default function Map({ coords, route }: MapProps) {
   const mapRef = useRef<MapView>(null);
   const ready = useRef(false);
+  const path = useRoutePath(route);
 
   function centerOnUser() {
-    if (!ready.current || !coords) return;
+    if (!ready.current || !coords || route) return;
     mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 });
   }
 
-  useEffect(centerOnUser, [coords]);
+  function showRoute() {
+    if (!ready.current || path.length === 0) return;
+    mapRef.current?.fitToCoordinates(path, { edgePadding: { top: 180, right: 60, bottom: 60, left: 60 } });
+  }
+
+  useEffect(centerOnUser, [coords, route]);
+  useEffect(showRoute, [path]);
 
   return (
     <MapView
@@ -41,7 +50,16 @@ export default function Map({ coords }: MapProps) {
       onMapReady={() => {
         ready.current = true;
         centerOnUser();
+        showRoute();
       }}
-    />
+    >
+      {path.length > 0 && (
+        <>
+          <Polyline coordinates={path} strokeColor="#0286FF" strokeWidth={5} />
+          <Marker coordinate={path[0]} title={route?.from} pinColor="green" />
+          <Marker coordinate={path[path.length - 1]} title={route?.to} />
+        </>
+      )}
+    </MapView>
   );
 }

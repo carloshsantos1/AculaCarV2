@@ -24,7 +24,9 @@ function loadGoogleMaps() {
   return loading;
 }
 
-export default function Map({ coords }: MapProps) {
+export default function Map({ coords, route }: MapProps) {
+  // o mapa incorporado do Google já desenha o trajeto, sem chave
+  if (route) return <RouteMap {...route} />;
   return API_KEY ? <StyledMap coords={coords} /> : <EmbedMap coords={coords} />;
 }
 
@@ -83,6 +85,19 @@ function EmbedMap({ coords }: MapProps) {
     <iframe
       title="Mapa"
       src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=${coords ? 16 : 13}&hl=pt-BR&output=embed`}
+      style={{ flex: 1, border: 0, width: "100%" }}
+    />
+  );
+}
+
+function RouteMap({ from, to, fromCoords, toCoords }: NonNullable<MapProps["route"]>) {
+  const place = (text: string, c?: { latitude: number; longitude: number }) =>
+    encodeURIComponent(c ? `${c.latitude},${c.longitude}` : text.includes(",") ? text : `${text}, Fortaleza, CE`);
+
+  return (
+    <iframe
+      title="Trajeto da corrida"
+      src={`https://maps.google.com/maps?saddr=${place(from, fromCoords)}&daddr=${place(to, toCoords)}&hl=pt-BR&output=embed`}
       style={{ flex: 1, border: 0, width: "100%" }}
     />
   );
