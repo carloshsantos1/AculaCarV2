@@ -26,10 +26,18 @@ import to from "@/assets/icons/to.png";
 
 import logo from "@/assets/images/white_logo.png";
 import background from "@/assets/images/onboarding_background.png";
+import dotted_map from "@/assets/images/dotted_map.png";
+import calendario_money from "@/assets/images/calendario_money.png";
+import handshake from "@/assets/images/handshake.png";
+import degrade_logo from "@/assets/images/degrade_logo.png";
 
 export const images = {
     logo,
     background,
+    dotted_map,
+    calendario_money,
+    handshake,
+    degrade_logo
 };
 
 export const icons = {
@@ -65,22 +73,22 @@ export const onboarding = [
         id: 1,
         title: "Bem-Vindo ao AculáCar!",
         description:
-            "Veja quem vai pra onde tu vai e vá junto. Viaje de forma prática. É logo aculá!",
-        image: null,
+            "Veja quem vai pra onde tu vai e vá junto. Daqui pra aculá!",
+        image: images.dotted_map,
     },
     {
         id: 2,
-        title: "Best car in your hands with Ryde",
+        title: "Pra amanhã, ou pra agora.",
         description:
-            "Discover the convenience of finding your perfect ride with Ryde",
-        image: null,
+            "Reserve sua carona e se organize com mais praticidade e economia.",
+        image: images.calendario_money
     },
     {
         id: 3,
-        title: "Your ride, your way. Let's go!",
+        title: "Viaje com segurança",
         description:
-            "Enter your destination, sit back, and let us take care of the rest.",
-        image: null,
+            "Perfis verificados, avaiações reais e comunicação segura antes de embarcar.",
+        image: images.handshake,
     },
 ];
 
