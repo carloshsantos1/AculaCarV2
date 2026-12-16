@@ -1,152 +1,276 @@
-import { FlatList, Text, View, Image, ActivityIndicator } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
-import RideCard from "@/components/RideCard";
-import { images } from "@/constants/index";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import AvailableRideCard from "@/components/AvailableRideCard";
+import CustomButton from "@/components/CustomButton";
+import { icons, images } from "@/constants/index";
+import { fetchAPI } from "@/lib/fetch";
+import { useUser } from "@/lib/session";
+import { formatDeparture, formatPrice } from "@/lib/utils";
+import type { AvailableRide } from "@/types/types";
 
-const recentRides = [
-  {
-    ride_id: "1",
-    origin_address: "Kathmandu, Nepal",
-    destination_address: "Pokhara, Nepal",
-    origin_latitude: "27.717245",
-    origin_longitude: "85.323961",
-    destination_latitude: "28.209583",
-    destination_longitude: "83.985567",
-    ride_time: 391,
-    fare_price: "19500.00",
-    payment_status: "aguardando pagamento",
-    driver_id: 2,
-    user_id: "1",
-    created_at: "2024-08-12 05:19:20.620007",
-    driver: {
-      driver_id: "2",
-      first_name: "David",
-      last_name: "Brown",
-      profile_image_url:
-        "https://ucarecdn.com/6ea6d83d-ef1a-483f-9106-837a3a5b3f67/-/preview/1000x666/",
-      car_image_url:
-        "https://ucarecdn.com/a3872f80-c094-409c-82f8-c9ff38429327/-/preview/930x932/",
-      car_seats: 5,
-      rating: "4.60",
-    },
-  },
-  {
-    ride_id: "2",
-    origin_address: "Jalkot, MH",
-    destination_address: "Pune, Maharashtra, India",
-    origin_latitude: "18.609116",
-    origin_longitude: "77.165873",
-    destination_latitude: "18.520430",
-    destination_longitude: "73.856744",
-    ride_time: 491,
-    fare_price: "24500.00",
-    payment_status: "pago",
-    driver_id: 1,
-    user_id: "1",
-    created_at: "2024-08-12 06:12:17.683046",
-    driver: {
-      driver_id: "1",
-      first_name: "James",
-      last_name: "Wilson",
-      profile_image_url:
-        "https://ucarecdn.com/dae59f69-2c1f-48c3-a883-017bcf0f9950/-/preview/1000x666/",
-      car_image_url:
-        "https://ucarecdn.com/a2dc52b2-8bf7-4e49-9a36-3ffb5229ed02/-/preview/465x466/",
-      car_seats: 4,
-      rating: "4.80",
-    },
-  },
-  {
-    ride_id: "3",
-    origin_address: "Zagreb, Croatia",
-    destination_address: "Rijeka, Croatia",
-    origin_latitude: "45.815011",
-    origin_longitude: "15.981919",
-    destination_latitude: "45.327063",
-    destination_longitude: "14.442176",
-    ride_time: 124,
-    fare_price: "6200.00",
-    payment_status: "pago",
-    driver_id: 1,
-    user_id: "1",
-    created_at: "2024-08-12 08:49:01.809053",
-    driver: {
-      driver_id: "1",
-      first_name: "James",
-      last_name: "Wilson",
-      profile_image_url:
-        "https://ucarecdn.com/dae59f69-2c1f-48c3-a883-017bcf0f9950/-/preview/1000x666/",
-      car_image_url:
-        "https://ucarecdn.com/a2dc52b2-8bf7-4e49-9a36-3ffb5229ed02/-/preview/465x466/",
-      car_seats: 4,
-      rating: "4.80",
-    },
-  },
-  {
-    ride_id: "4",
-    origin_address: "Okayama, Japan",
-    destination_address: "Osaka, Japan",
-    origin_latitude: "34.655531",
-    origin_longitude: "133.919795",
-    destination_latitude: "34.693725",
-    destination_longitude: "135.502254",
-    ride_time: 159,
-    fare_price: "7900.00",
-    payment_status: "pago",
-    driver_id: 3,
-    user_id: "1",
-    created_at: "2024-08-12 18:43:54.297838",
-    driver: {
-      driver_id: "3",
-      first_name: "Michael",
-      last_name: "Johnson",
-      profile_image_url:
-        "https://ucarecdn.com/0330d85c-232e-4c30-bd04-e5e4d0e3d688/-/preview/826x822/",
-      car_image_url:
-        "https://ucarecdn.com/289764fb-55b6-4427-b1d1-f655987b4a14/-/preview/930x932/",
-      car_seats: 4,
-      rating: "4.70",
-    },
-  },
-];
+const SEARCH_DELAY_MS = 400;
 
-export default function Home() {
-  const { name, email } = useLocalSearchParams<{
-    name: string;
-    email: string;
-  }>();
+export default function Caronas() {
+  const user = useUser();
+  // "destination" chega da Home quando o usuário toca em "Buscar caronas para este destino".
+  const params = useLocalSearchParams<{ destination?: string; t?: string }>();
 
-  const loading = false;
+  const [origin, setOrigin] = useState("");
+  const [destination, setDestination] = useState("");
+  const [rides, setRides] = useState<AvailableRide[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reservingId, setReservingId] = useState<number | null>(null);
+  // Descarta respostas antigas quando o usuário continua digitando.
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    if (params.destination) {
+      setDestination(params.destination);
+      setOrigin("");
+    }
+  }, [params.destination, params.t]);
+
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    setFetching(true);
+    setError(null);
+
+    try {
+      const query =
+        `origin=${encodeURIComponent(origin.trim())}` +
+        `&destination=${encodeURIComponent(destination.trim())}` +
+        `&passenger=${encodeURIComponent(user?.email ?? "")}`;
+      const { data } = await fetchAPI(`/(api)/rides?${query}`);
+      if (id !== requestId.current) return;
+      setRides(data);
+    } catch (e) {
+      if (id !== requestId.current) return;
+      setError((e as Error).message);
+    } finally {
+      if (id === requestId.current) {
+        setLoading(false);
+        setFetching(false);
+        setRefreshing(false);
+      }
+    }
+  }, [origin, destination, user?.email]);
+
+  // Busca ao abrir a aba (assim uma carona recém-criada aparece) e quando os filtros mudam.
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(load, SEARCH_DELAY_MS);
+      return () => clearTimeout(timer);
+    }, [load]),
+  );
+
+  const reserve = async (ride: AvailableRide) => {
+    if (!user) {
+      Alert.alert("Sessão expirada", "Entre novamente para reservar uma vaga.", [
+        { text: "Entrar", onPress: () => router.replace("/(auth)/logar") },
+      ]);
+      return;
+    }
+
+    setReservingId(ride.id);
+    try {
+      await fetchAPI("/(api)/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ride_id: ride.id,
+          passenger_name: user.name,
+          passenger_email: user.email,
+        }),
+      });
+
+      Alert.alert("Vaga reservada", "Sua vaga está garantida.", [
+        { text: "Ver minhas reservas", onPress: () => router.push("/(root)/minhas-reservas") },
+        { text: "OK" },
+      ]);
+    } catch (e) {
+      Alert.alert("Não foi possível reservar", (e as Error).message);
+    } finally {
+      setReservingId(null);
+      // Atualiza a lista: mostra a vaga ocupada (ou o motivo da falha, como carona lotada).
+      load();
+    }
+  };
+
+  const confirmReserve = (ride: AvailableRide) => {
+    Alert.alert(
+      "Reservar vaga?",
+      `${ride.origin_address}\npara ${ride.destination_address}\n${formatDeparture(ride.departure_at)} - ${formatPrice(ride.price)}`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Reservar", onPress: () => reserve(ride) },
+      ],
+    );
+  };
+
+  const openChat = (ride: AvailableRide) => {
+    router.push({
+      pathname: "/(root)/conversa",
+      params: { email: ride.driver_email, name: ride.driver_name },
+    });
+  };
+
+  // Nas suas próprias caronas não há ação. O botão de reservar some nas que você já reservou.
+  const renderAction = (ride: AvailableRide) => {
+    if (ride.driver_email === user?.email) return null;
+
+    const full = ride.booked_seats >= ride.seats;
+    const busy = reservingId !== null;
+
+    return (
+      <View className="gap-y-2">
+        {!ride.booked_by_me && (
+          <CustomButton
+            title={full ? "Sem vagas" : reservingId === ride.id ? "Reservando..." : "Reservar vaga"}
+            onPress={() => confirmReserve(ride)}
+            bgVariant={full ? "secondary" : "primary"}
+            disabled={full || busy}
+            className={full || busy ? "opacity-60" : ""}
+          />
+        )}
+        <CustomButton
+          title="Conversar com o motorista"
+          onPress={() => openChat(ride)}
+          bgVariant="outline"
+          textVariant="primary"
+          className="shadow-none"
+        />
+      </View>
+    );
+  };
+
+  const clearFilters = () => {
+    setOrigin("");
+    setDestination("");
+  };
+
+  const hasFilters = origin !== "" || destination !== "";
+
+  const emptyState = loading ? (
+    <View className="items-center mt-10">
+      <ActivityIndicator size="large" color="#D95826" />
+    </View>
+  ) : error ? (
+    <View className="items-center mt-10 px-6">
+      <Text className="text-base font-JakartaSemiBold text-center">
+        Não foi possível carregar as caronas
+      </Text>
+      <Text className="text-sm font-JakartaMedium text-general-200 text-center mt-1">
+        {error}
+      </Text>
+      <CustomButton title="Tentar novamente" onPress={load} className="mt-5 px-8" />
+    </View>
+  ) : (
+    <View className="items-center mt-6 px-6">
+      <Image source={images.noResult} className="w-40 h-40" resizeMode="contain" />
+      <Text className="text-base font-JakartaSemiBold text-center">
+        Nenhuma carona encontrada
+      </Text>
+      <Text className="text-sm font-JakartaMedium text-general-200 text-center mt-1">
+        {hasFilters
+          ? "Tente outro local ou limpe os filtros."
+          : "Seja o primeiro a oferecer uma carona."}
+      </Text>
+      <CustomButton
+        title="Oferecer carona"
+        onPress={() => router.push("/(root)/criar-carona")}
+        className="mt-5 px-8"
+      />
+    </View>
+  );
 
   return (
-    <SafeAreaView className="flex-1 items-center justify-center">
+    <SafeAreaView className="flex-1">
+      <View className="px-5 mt-5 mb-4 flex flex-row items-center justify-between">
+        <Text className="text-2xl font-JakartaExtraBold">Caronas</Text>
+
+        <TouchableOpacity
+          onPress={() => router.push("/(root)/criar-carona")}
+          className="bg-[#D95826] rounded-full px-4 py-2.5"
+        >
+          <Text className="text-white text-sm font-JakartaBold">Oferecer carona</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View className="mx-5 mb-3 bg-white rounded-2xl shadow-sm shadow-neutral-300 px-4">
+        <View className="flex flex-row items-center">
+          <Image source={icons.to} className="w-5 h-5" resizeMode="contain" />
+          <TextInput
+            className="flex-1 py-3 px-3 text-[15px] font-JakartaMedium"
+            placeholder="Saindo de"
+            placeholderTextColor="#9CA3AF"
+            value={origin}
+            onChangeText={setOrigin}
+            autoCorrect={false}
+          />
+        </View>
+
+        <View className="h-[1px] bg-general-700" />
+
+        <View className="flex flex-row items-center">
+          <Image source={icons.point} className="w-5 h-5" resizeMode="contain" />
+          <TextInput
+            className="flex-1 py-3 px-3 text-[15px] font-JakartaMedium"
+            placeholder="Indo para"
+            placeholderTextColor="#9CA3AF"
+            value={destination}
+            onChangeText={setDestination}
+            autoCorrect={false}
+          />
+        </View>
+      </View>
+
+      <View className="mx-5 mb-2 flex flex-row items-center justify-between">
+        <Text className="text-sm font-JakartaMedium text-general-200">
+          {fetching
+            ? "Buscando..."
+            : error
+              ? ""
+              : `${rides.length} ${rides.length === 1 ? "carona encontrada" : "caronas encontradas"}`}
+        </Text>
+
+        {hasFilters && (
+          <TouchableOpacity onPress={clearFilters} hitSlop={8}>
+            <Text className="text-sm font-JakartaBold text-[#D95826]">Limpar filtros</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
       <FlatList
-        data={recentRides}
-        renderItem={({ item }) => <RideCard ride={item} />}
+        data={rides}
+        keyExtractor={(ride) => String(ride.id)}
+        renderItem={({ item }) => (
+          <AvailableRideCard ride={item} mine={item.driver_email === user?.email}>
+            {renderAction(item)}
+          </AvailableRideCard>
+        )}
         className="px-5"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingBottom: 100,
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          load();
         }}
-        ListEmptyComponent={() => (
-          <View>
-            {!loading ? (
-              <>
-                <Image
-                  source={images.noResult}
-                  className="w-40 h-40"
-                  alt="Sem corridas recentes"
-                  resizeMode="contain"
-                />
-
-                <Text className="text-sm">Sem corridas recentes</Text>
-              </>
-            ) : (
-              <ActivityIndicator size="large" color="#000" />
-            )}
-          </View>
-        )}
+        contentContainerStyle={{ paddingBottom: 130 }}
+        ListEmptyComponent={emptyState}
       />
     </SafeAreaView>
   );

@@ -63,9 +63,14 @@ declare interface ButtonProps extends TouchableOpacityProps {
 }
 
 declare interface GoogleInputProps {
-    icon?: string;
+    icon?: any;
     initialLocation?: string;
+    placeholder?: string;
+    /** Endereço escolhido fora do campo (ex.: pelo histórico); o campo passa a mostrá-lo. */
+    selectedAddress?: string | null;
     containerStyle?: string;
+    resultsStyle?: string;
+    onClear?: () => void;
     textInputBackgroundColor?: string;
     handlePress: ({
                       latitude,
@@ -136,4 +141,75 @@ declare interface DriverCardProps {
     item: MarkerData;
     selected: number;
     setSelected: () => void;
+}
+declare interface LocationResult {
+    id: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+}
+
+declare interface SelectedPlace {
+    latitude: number;
+    longitude: number;
+    address: string;
+}
+
+declare interface AvailableRide {
+    id: number;
+    driver_name: string;
+    driver_email: string;
+    origin_address: string;
+    origin_latitude: number | null;
+    origin_longitude: number | null;
+    destination_address: string;
+    destination_latitude: number | null;
+    destination_longitude: number | null;
+    departure_at: string;
+    seats: number;
+    /** Vagas já reservadas (vagas livres = seats - booked_seats). */
+    booked_seats: number;
+    price: number;
+    created_at: string;
+    /** true quando o usuário que consultou já reservou esta carona. */
+    booked_by_me?: boolean;
+    /** Só vem na lista de reservas. */
+    booking_id?: number;
+}
+
+declare interface ChatConversation {
+    email: string;
+    name: string;
+    last_message: string;
+    last_at: string;
+    last_from_me: boolean;
+    unread: number;
+}
+
+declare interface ChatMessage {
+    id: number;
+    sender_email: string;
+    recipient_email: string;
+    body: string;
+    created_at: string;
+}
+
+declare interface Contact {
+    id: number;
+    name: string;
+    email: string;
+}
+
+declare interface RecentPlace {
+    id: number;
+    address: string;
+    latitude: number;
+    longitude: number;
+    last_used_at: string;
+}
+
+declare interface SessionUser {
+    id?: number;
+    name: string;
+    email: string;
 }

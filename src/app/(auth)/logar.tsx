@@ -6,6 +6,7 @@ import CustomButton from "@/components/CustomButton";
 import { Link, router } from "expo-router";
 import OAuth from "@/components/OAuth";
 import { fetchAPI } from "../../../lib/fetch";
+import { setUser } from "../../../lib/session";
 
 export default function Logar() {
   const [form, setForm] = useState({
@@ -30,6 +31,9 @@ export default function Logar() {
           password: form.password,
         }),
       });
+
+      // Guarda o usuário para as outras telas (perfil, criar carona...).
+      setUser({ id: data.id, name: data.name, email: data.email });
 
       router.replace({
         pathname: "/(root)/(tabs)/home",

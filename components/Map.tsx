@@ -1,10 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
-import MapView, { Region } from "react-native-maps";
+import MapView, { Marker, type Region } from "react-native-maps";
 import * as Location from "expo-location";
+import type { SelectedPlace } from "../types/types";
 
-export default function Map() {
+type MapComponentProps = {
+  /** Quando informado, mostra um marcador e enquadra o trajeto (você → destino). */
+  destination?: SelectedPlace | null;
+};
+
+export default function Map({ destination = null }: MapComponentProps) {
+  const mapRef = useRef<MapView>(null);
   const [region, setRegion] = useState<Region | null>(null);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,6 +37,23 @@ export default function Map() {
     })();
   }, []);
 
+  // Enquadra sua posição + destino; sem destino, volta para a sua posição.
+  useEffect(() => {
+    if (!ready || !region) return;
+
+    if (destination) {
+      mapRef.current?.fitToCoordinates(
+        [
+          { latitude: region.latitude, longitude: region.longitude },
+          { latitude: destination.latitude, longitude: destination.longitude },
+        ],
+        { edgePadding: { top: 70, right: 70, bottom: 70, left: 70 }, animated: true },
+      );
+    } else {
+      mapRef.current?.animateToRegion(region, 400);
+    }
+  }, [destination, ready, region]);
+
   if (error) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
@@ -47,10 +72,23 @@ export default function Map() {
 
   return (
     <MapView
+      ref={mapRef}
       style={{ width: "100%", height: "100%" }}
       initialRegion={region}
       showsUserLocation
       userInterfaceStyle="light"
-    />
+      onMapReady={() => setReady(true)}
+    >
+      {destination && (
+        <Marker
+          coordinate={{
+            latitude: destination.latitude,
+            longitude: destination.longitude,
+          }}
+          title="Destino"
+          description={destination.address}
+        />
+      )}
+    </MapView>
   );
 }

@@ -6,7 +6,9 @@
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"],
       "@/components/*": ["./components/*"],
-      "@/constants/*": ["./constants/*"]
+      "@/constants/*": ["./constants/*"],
+      "@/lib/*": ["./lib/*"],
+      "@/types/*": ["./types/*"]
     }
   },
   "include": [
