@@ -1,13 +1,9 @@
-import {
-  Text,
-  View,
-  Image,
-  TouchableOpacity,
-} from "react-native";
+import { Text, View, Image, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { icons, images } from "@/constants/index";
 import GoogleTextInput from "@/components/GoogleTextInput";
+import Map from "@/components/Map";
 
 export default function Home() {
   const { name, email } = useLocalSearchParams<{
@@ -24,10 +20,10 @@ export default function Home() {
   };
 
   return (
-    <SafeAreaView className="flex-1 items-center justify-center">
+    <SafeAreaView className="flex-1 items-center">
       <View className="w-full flex flex-row items-center justify-between my-5 px-5">
         <Text className="text-xl font-JakartaExtraBold capitalize">
-          Bem-Vindo, {name || email}!
+          Olá, {name || email}! 👋
         </Text>
 
         <TouchableOpacity
@@ -40,7 +36,7 @@ export default function Home() {
 
       <GoogleTextInput
         icon={icons.search}
-        containerStyle="bg-white shadow-md shadow-neutral-300"
+        containerStyle="bg-white shadow-md shadow-neutral-300 self-stretch p-5 rounded-full mx-5"
         handlePress={handleDestinationPress}
       />
 
@@ -48,8 +44,8 @@ export default function Home() {
         <Text className="text-xl font-JakartaBold mt-5 mb-3">
           Localização Atual
         </Text>
-        <View className="flex flex-row items-center bg-transparent h-[300px]">
-          {/* Adicionar mapa */}
+        <View className="self-stretch mx-5 h-[300px] rounded-2xl overflow-hidden">
+          <Map />
         </View>
       </>
     </SafeAreaView>
