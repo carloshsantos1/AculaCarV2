@@ -22,16 +22,8 @@
       "bundler": "metro"
     },
     "plugins": [
-      "expo-router",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#ffffff",
-          "image": "./assets/images/splash.png",
-          "resizeMode": "contain"
-        }
-      ]
-    ],
+      ["expo-router", {"origin": "https://uber.com/"} ]
+  ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

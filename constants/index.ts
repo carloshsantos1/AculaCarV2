@@ -31,6 +31,7 @@ import calendario_money from "@/assets/images/calendario_money.png";
 import handshake from "@/assets/images/handshake.png";
 import degrade_logo from "@/assets/images/degrade_logo.png";
 import sign_in_up_car from "@/assets/images/sign-in-up_car.png"
+import noResult from "@/assets/images/no-result.png"
 
 export const images = {
     logo,
@@ -39,7 +40,8 @@ export const images = {
     calendario_money,
     handshake,
     degrade_logo,
-    sign_in_up_car
+    sign_in_up_car,
+    noResult
 };
 
 export const icons = {

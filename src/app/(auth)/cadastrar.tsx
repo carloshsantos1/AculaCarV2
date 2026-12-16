@@ -1,22 +1,62 @@
-import { Text, ScrollView, View, Image } from "react-native";
+import { Text, ScrollView, View, Image, Alert } from "react-native";
 import { icons, images } from "../../../constants";
 import InputField from "@/components/InputField";
 import { useState } from "react";
 import CustomButton from "@/components/CustomButton";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import OAuth from "@/components/OAuth";
+
+import { fetchAPI } from "../../../lib/fetch";
 
 export default function Cadastrar() {
   const [form, setForm] = useState({
     name: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
+  const [loading, setLoading] = useState(false);
 
-  const onSignUpPress = async () => {};
+  const onSignUpPress = async () => {
+    if (!form.name || !form.email || !form.password || !form.confirmPassword) {
+      Alert.alert("Atenção", "Preencha todos os campos.");
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      Alert.alert("Atenção", "As senhas não coincidem.");
+      return;
+    }
 
+    setLoading(true);
+    try {
+      const result = await fetchAPI("/(api)/user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          password: form.password,
+        }),
+      });
+      console.log("API OK:", result);
+    } catch (e) {
+      console.log("ERRO NA API:", e);
+      Alert.alert("Erro na API", (e as Error).message);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      router.replace("/(auth)/logar");
+    } catch (e) {
+      console.log("ERRO NO REDIRECIONAMENTO:", e);
+      Alert.alert("Erro ao abrir a Home", (e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
-    <ScrollView className="flex1 bg-white">
+    <ScrollView className="flex-1 bg-white">
       <View className="flex-1 bg-white">
         <View className="relative w-full h-[250px]">
           <Image
@@ -51,10 +91,27 @@ export default function Cadastrar() {
             value={form.password}
             onChangeText={(value) => setForm({ ...form, password: value })}
           />
+          <InputField
+            label="Confirmar senha"
+            placeholder="Repita sua senha"
+            icon={icons.lock}
+            secureTextEntry={true}
+            value={form.confirmPassword}
+            onChangeText={(value) =>
+              setForm({ ...form, confirmPassword: value })
+            }
+          />
+          {form.confirmPassword !== "" &&
+            form.password !== form.confirmPassword && (
+              <Text className="mb-2 text-sm text-red-500">
+                As senhas não coincidem.
+              </Text>
+            )}
 
           <CustomButton
-            title="Cadastrar"
+            title={loading ? "Cadastrando..." : "Cadastrar"}
             onPress={onSignUpPress}
+            disabled={loading}
             className="mt-6"
           ></CustomButton>
 

@@ -1,21 +1,49 @@
-import { Text, ScrollView, View, Image } from "react-native";
+import { Text, ScrollView, View, Image, Alert } from "react-native";
 import { icons, images } from "../../../constants";
 import InputField from "@/components/InputField";
 import { useState } from "react";
 import CustomButton from "@/components/CustomButton";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import OAuth from "@/components/OAuth";
+import { fetchAPI } from "../../../lib/fetch";
 
-export default function Cadastrar() {
+export default function Logar() {
   const [form, setForm] = useState({
     email: "",
     password: "",
   });
+  const [loading, setLoading] = useState(false);
 
-  const onSignInPress = async () => {};
+  const onSignInPress = async () => {
+    if (!form.email || !form.password) {
+      Alert.alert("Atenção", "Preencha email e senha.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data } = await fetchAPI("/(api)/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.email,
+          password: form.password,
+        }),
+      });
+
+      router.replace({
+        pathname: "/(root)/(tabs)/home",
+        params: { name: data.name, email: data.email },
+      });
+    } catch (e) {
+      Alert.alert("Erro", (e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <ScrollView className="flex1 bg-white">
+    <ScrollView className="flex-1 bg-white" keyboardShouldPersistTaps="handled">
       <View className="flex-1 bg-white">
         <View className="relative w-full h-[250px]">
           <Image
@@ -23,7 +51,7 @@ export default function Cadastrar() {
             className="z-0 w-full h-[250px]"
           />
           <Text className="text-4xl text-black font-JakartaSemiBold absolute bottom-5 left-5">
-            Bem-vindo de volta! 
+            Bem-vindo de volta!
           </Text>
         </View>
 
@@ -45,10 +73,11 @@ export default function Cadastrar() {
           />
 
           <CustomButton
-            title="Entrar"
+            title={loading ? "Entrando..." : "Entrar"}
             onPress={onSignInPress}
+            disabled={loading}
             className="mt-6"
-          ></CustomButton>
+          />
 
           <OAuth />
 
@@ -59,8 +88,6 @@ export default function Cadastrar() {
             </Text>
           </Link>
         </View>
-
-        {/* Modal de verificação */}
       </View>
     </ScrollView>
   );
